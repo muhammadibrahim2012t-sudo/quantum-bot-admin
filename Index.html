@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Bot Admin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#09090d;color:#f5f5f5;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:grid;place-items:center;padding:20px
+}
+.container{width:100%;max-width:900px}
+.brand{font-size:21px;font-weight:bold;margin-bottom:35px}
+.brand span{color:#39d5ff}
+.panel{
+ background:#14141c;border:1px solid #292936;
+ border-radius:18px;padding:28px
+}
+h1{margin:0 0 8px}
+.sub{color:#999;font-size:14px;margin-bottom:25px}
+input{
+ width:100%;padding:15px;margin:8px 0;
+ background:#09090d;border:1px solid #343442;
+ border-radius:9px;color:white;font-size:15px
+}
+button{
+ width:100%;padding:15px;border:0;border-radius:9px;
+ background:#20bde9;color:#001018;font-weight:bold;
+ font-size:15px;cursor:pointer;margin-top:12px
+}
+button:hover{filter:brightness(1.12)}
+#error{color:#ff6b75;font-size:13px;margin-top:12px}
+#dashboard{display:none}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:15px;margin-top:25px
+}
+.card{
+ background:#1d1d28;border:1px solid #30303d;
+ border-radius:13px;padding:22px
+}
+.card small{color:#aaa}
+.card h2{font-size:30px;margin:15px 0 5px}
+.actions{display:flex;gap:10px;margin-top:20px}
+.actions button{margin:0}
+.logout{background:#30303d;color:white}
+@media(max-width:550px){
+ .grid{grid-template-columns:1fr}
+ .panel{padding:20px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+ <div class="brand">⚛ QUANTUM <span>ADMIN</span></div>
+
+ <section class="panel" id="login">
+  <h1>Administrator Login</h1>
+  <p class="sub">Secure access to Quantum Bot analytics.</p>
+  <form id="loginForm">
+   <input id="username" placeholder="Admin username"
+    autocomplete="username" required>
+   <input id="password" type="password"
+    placeholder="Admin password"
+    autocomplete="current-password" required>
+   <button type="submit" id="loginBtn">Sign In</button>
+  </form>
+  <div id="error"></div>
+ </section>
+
+ <section class="panel" id="dashboard">
+  <h1>Dashboard</h1>
+  <p class="sub">Quantum Bot system overview</p>
+  <div class="grid">
+   <div class="card">
+    <small>Total Views</small>
+    <h2 id="views">—</h2>
+   </div>
+   <div class="card">
+    <small>AI Requests</small>
+    <h2 id="requests">—</h2>
+   </div>
+   <div class="card">
+    <small>Unique Visitors</small>
+    <h2 id="visitors">—</h2>
+   </div>
+   <div class="card">
+    <small>Today's Views</small>
+    <h2 id="today">—</h2>
+   </div>
+  </div>
+  <div class="actions">
+   <button onclick="loadStats()">Refresh</button>
+   <button class="logout" onclick="logout()">Logout</button>
+  </div>
+  <div id="error"></div>
+ </section>
+</div>
+
+<script>
+const API_BASE = "https://YOUR-QUANTUM-BOT-DOMAIN.vercel.app";
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const errorBox = document.getElementById("error");
+
+document.getElementById("loginForm").addEventListener("submit",
+ async function(e){
+  e.preventDefault();
+  errorBox.textContent = "Signing in...";
+
+  try{
+   const response = await fetch(API_BASE + "/api/admin/login",{
+    method:"POST",
+    credentials:"include",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+     username:document.getElementById("username").value,
+     password:document.getElementById("password").value
+    })
+   });
+
+   const data = await response.json();
+   if(!response.ok) throw new Error(data.error || "Login failed");
+
+   document.getElementById("password").value="";
+   loginBox.style.display="none";
+   dashboard.style.display="block";
+   await loadStats();
+  }catch(err){
+   errorBox.textContent=err.message;
+  }
+ });
+
+async function loadStats(){
+ try{
+  const response=await fetch(API_BASE+"/api/admin/stats",{
+   credentials:"include"
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error || "Could not load statistics");
+
+  document.getElementById("views").textContent=data.totalViews;
+  document.getElementById("requests").textContent=data.aiRequests;
+  document.getElementById("visitors").textContent=data.uniqueVisitors;
+  document.getElementById("today").textContent=data.todayViews;
+  errorBox.textContent="";
+ }catch(err){
+  errorBox.textContent=err.message;
+ }
+}
+
+async function logout(){
+ try{
+  await fetch(API_BASE+"/api/admin/logout",{
+   method:"POST",credentials:"include"
+  });
+ }finally{
+  dashboard.style.display="none";
+  loginBox.style.display="block";
+  errorBox.textContent="";
+ }
+}
+</script>
+</body>
+</html>
